@@ -37,6 +37,7 @@ st.caption(
 )
 
 
+
 # --------------------------------------------------
 # MULTIPLE FILE UPLOAD
 # --------------------------------------------------
@@ -61,7 +62,7 @@ if not uploaded_files:
         "from the sidebar to start."
     )
 
-   st.markdown("""
+    st.markdown("""
 ### Dashboard Features
 
 - Multiple file upload and merge
@@ -76,7 +77,6 @@ if not uploaded_files:
 """)
 
     st.stop()
-
 
 # --------------------------------------------------
 # LOAD FILES
