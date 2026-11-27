@@ -9,9 +9,7 @@ from data_utils import (
 )
 
 from analytics import (
-    create_pivot,
-    generate_auto_charts,
-    create_forecast
+    create_pivot
 )
 
 from reports import (
@@ -34,8 +32,8 @@ st.set_page_config(
 st.title("📊 Advanced Data Analytics Dashboard")
 
 st.caption(
-    "Upload • Merge • Clean • Search • Filter • "
-    "Pivot • Forecast • Visualize • Export"
+    "Upload • Merge • Clean • Search • "
+    "Filter • Pivot • Visualize • Export"
 )
 
 
@@ -63,22 +61,19 @@ if not uploaded_files:
         "from the sidebar to start."
     )
 
-    st.markdown("""
-    ### Dashboard Features
+   st.markdown("""
+### Dashboard Features
 
-    - Multiple file upload and merge
-    - Automatic data cleaning
-    - Global search
-    - Multiple column filters
-    - Advanced filter builder
-    - KPI summary
-    - Custom multi-graph dashboard
-    - Automatic charts
-    - Cross-filtering between charts
-    - Pivot table generator
-    - Forecasting and predictions
-    - CSV, Excel, PDF and PowerPoint reports
-    """)
+- Multiple file upload and merge
+- Automatic data cleaning
+- Global search
+- Multiple column filters
+- Advanced filter builder
+- KPI summary
+- Custom multi-graph dashboard
+- Pivot table generator
+- CSV, Excel, PDF and PowerPoint reports
+""")
 
     st.stop()
 
@@ -436,33 +431,6 @@ st.dataframe(
 )
 
 
-# --------------------------------------------------
-# AUTOMATIC DASHBOARD GENERATOR
-# --------------------------------------------------
-
-st.header("✨ Automatic Dashboard Generator")
-
-if not df.empty:
-
-    try:
-        auto_charts = generate_auto_charts(df)
-
-        if auto_charts:
-            for chart_index, fig in enumerate(auto_charts):
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True,
-                    key=f"auto_chart_{chart_index}"
-                )
-        else:
-            st.info(
-                "Not enough suitable columns "
-                "to generate automatic charts."
-            )
-
-    except Exception as e:
-        st.warning(f"Automatic chart error: {e}")
-
 
 # --------------------------------------------------
 # CUSTOM MULTI-GRAPH DASHBOARD
@@ -605,135 +573,6 @@ else:
 
 
 # --------------------------------------------------
-# CROSS-FILTERING BETWEEN GRAPHS
-# --------------------------------------------------
-
-st.header("🔗 Cross-Filtering Between Graphs")
-
-if len(numeric_columns) >= 2:
-
-    cross_col1, cross_col2 = st.columns(2)
-
-    with cross_col1:
-        cross_x = st.selectbox(
-            "Select X Axis",
-            numeric_columns,
-            key="cross_filter_x"
-        )
-
-    with cross_col2:
-        cross_y = st.selectbox(
-            "Select Y Axis",
-            numeric_columns,
-            index=1,
-            key="cross_filter_y"
-        )
-
-    cross_df = df.reset_index(drop=True).copy()
-
-    cross_fig = px.scatter(
-        cross_df,
-        x=cross_x,
-        y=cross_y,
-        title="Select points, box or lasso to filter data"
-    )
-
-    event = st.plotly_chart(
-        cross_fig,
-        key="cross_filter_scatter",
-        on_select="rerun",
-        selection_mode=["points", "box", "lasso"],
-        use_container_width=True
-    )
-
-    selected_indices = []
-
-    try:
-        selected_indices = (
-            event.selection.point_indices
-        )
-    except Exception:
-        selected_indices = []
-
-    if selected_indices:
-
-        selected_df = cross_df.iloc[
-            selected_indices
-        ].copy()
-
-        st.success(
-            f"{len(selected_df)} data points selected."
-        )
-
-        st.subheader("Selected Data")
-
-        st.dataframe(
-            selected_df,
-            use_container_width=True
-        )
-
-        if len(numeric_columns) >= 1:
-
-            st.subheader("Selected Data Analysis")
-
-            selected_fig = px.histogram(
-                selected_df,
-                x=cross_y,
-                title=f"Selected {cross_y} Distribution"
-            )
-
-            st.plotly_chart(
-                selected_fig,
-                key="cross_filter_histogram",
-                use_container_width=True
-            )
-
-            category_columns = [
-                col for col in selected_df.columns
-                if not pd.api.types.is_numeric_dtype(
-                    selected_df[col]
-                )
-            ]
-
-            if category_columns:
-                category = category_columns[0]
-
-                summary = (
-                    selected_df.groupby(
-                        category,
-                        dropna=False
-                    )[cross_y]
-                    .sum()
-                    .reset_index()
-                    .head(20)
-                )
-
-                selected_bar = px.bar(
-                    summary,
-                    x=category,
-                    y=cross_y,
-                    title="Selected Data Category Summary"
-                )
-
-                st.plotly_chart(
-                    selected_bar,
-                    key="cross_filter_bar",
-                    use_container_width=True
-                )
-
-    else:
-        st.info(
-            "Select points on the scatter graph "
-            "to see filtered charts and records."
-        )
-
-else:
-    st.info(
-        "Cross-filtering requires at least two numeric columns."
-    )
-
-
-# --------------------------------------------------
 # PIVOT TABLE GENERATOR
 # --------------------------------------------------
 
@@ -826,119 +665,6 @@ else:
 
 
 # --------------------------------------------------
-# FORECASTING AND PREDICTIONS
-# --------------------------------------------------
-
-st.header("🔮 Forecasting & Predictions")
-
-date_candidates = []
-
-for col in df.columns:
-
-    if not pd.api.types.is_numeric_dtype(df[col]):
-
-        converted = pd.to_datetime(
-            df[col],
-            errors="coerce"
-        )
-
-        if converted.notna().sum() >= 5:
-            date_candidates.append(col)
-
-
-if date_candidates and numeric_columns:
-
-    forecast_col1, forecast_col2 = st.columns(2)
-
-    with forecast_col1:
-        date_column = st.selectbox(
-            "Select Date Column",
-            date_candidates,
-            key="forecast_date"
-        )
-
-    with forecast_col2:
-        value_column = st.selectbox(
-            "Select Numeric Column",
-            numeric_columns,
-            key="forecast_value"
-        )
-
-    forecast_periods = st.slider(
-        "How many future periods?",
-        min_value=1,
-        max_value=30,
-        value=7,
-        key="forecast_periods"
-    )
-
-    if st.button("Generate Forecast"):
-
-        try:
-            history, forecast = create_forecast(
-                df,
-                date_column,
-                value_column,
-                forecast_periods
-            )
-
-            st.session_state.forecast_history = history
-            st.session_state.forecast_result = forecast
-
-        except Exception as e:
-            st.error(f"Forecast error: {e}")
-
-    if "forecast_result" in st.session_state:
-
-        history = st.session_state.forecast_history
-        forecast = st.session_state.forecast_result
-
-        st.subheader("Forecast Results")
-
-        st.dataframe(
-            forecast,
-            use_container_width=True
-        )
-
-        history_plot = history.copy()
-        history_plot["Type"] = "Actual"
-        history_plot = history_plot.rename(
-            columns={"Actual": "Value"}
-        )
-
-        forecast_plot = forecast.copy()
-        forecast_plot["Type"] = "Forecast"
-        forecast_plot = forecast_plot.rename(
-            columns={"Predicted": "Value"}
-        )
-
-        combined_forecast = pd.concat(
-            [history_plot, forecast_plot],
-            ignore_index=True
-        )
-
-        forecast_fig = px.line(
-            combined_forecast,
-            x="Date",
-            y="Value",
-            color="Type",
-            title="Actual vs Forecast"
-        )
-
-        st.plotly_chart(
-            forecast_fig,
-            key="forecast_chart",
-            use_container_width=True
-        )
-
-else:
-    st.info(
-        "Forecasting needs a date column with at least "
-        "5 valid dates and one numeric column."
-    )
-
-
-# --------------------------------------------------
 # EXPORT: CSV + EXCEL + PDF + POWERPOINT
 # --------------------------------------------------
 
@@ -1001,5 +727,6 @@ st.divider()
 
 st.caption(
     "AI Data Analytics Dashboard | "
-    "Upload • Clean • Analyze • Visualize • Forecast • Export"
+    "Upload • Clean • Analyze • Filter • Visualize • Export"
+)
 )
