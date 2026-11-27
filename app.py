@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -35,7 +36,6 @@ st.caption(
     "Upload • Merge • Clean • Search • "
     "Filter • Pivot • Visualize • Export"
 )
-
 
 
 # --------------------------------------------------
@@ -78,12 +78,12 @@ if not uploaded_files:
 
     st.stop()
 
+
 # --------------------------------------------------
 # LOAD FILES
 # --------------------------------------------------
 
 try:
-    # File names and sizes form a simple upload signature.
     upload_signature = tuple(
         (file.name, file.size)
         for file in uploaded_files
@@ -431,7 +431,6 @@ st.dataframe(
 )
 
 
-
 # --------------------------------------------------
 # CUSTOM MULTI-GRAPH DASHBOARD
 # --------------------------------------------------
@@ -558,7 +557,6 @@ if numeric_columns:
                         box=True
                     )
 
-            # UNIQUE KEY PREVENTS DUPLICATE CHART ID ERROR
             st.plotly_chart(
                 fig,
                 use_container_width=True,
@@ -728,5 +726,4 @@ st.divider()
 st.caption(
     "AI Data Analytics Dashboard | "
     "Upload • Clean • Analyze • Filter • Visualize • Export"
-)
 )
